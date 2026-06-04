@@ -1,0 +1,24 @@
+{
+  "name": "limbo-golden-template",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Limbo Golden Landing Template — Astro 6 + Tailwind v4 + DaisyUI v5 (ADR-012 s2072)",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.1",
+    "@tailwindcss/vite": "4.2.2",
+    "astro": "^6.0.8",
+    "daisyui": "^5.5.19",
+    "tailwindcss": "4.2.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,79 @@
+---
+/**
+ * [lang]/legal/[...slug].astro — Legal page renderer for ALL locales
+ *
+ * This is the CRITICAL component for locale-parity gate compliance.
+ * By content-collection driving this renderer, every locale MUST have its own
+ * legal content files — the locale-parity gate catches any missing ones at
+ * dist/ diff time. This directly kills the "ru/privacidad 404" class.
+ *
+ * ADR-012:
+ * - lang from getStaticPaths prop ONLY — never Astro.currentLocale (#14228)
+ * - content.config.ts optional-first zod schema prevents batch build failures (#14317)
+ *
+ * URL structure (prefixDefaultLocale: true — all locales prefixed):
+ *   /es/legal/privacy-policy/       ← ES (was served by /pages/legal/[...slug].astro)
+ *   /en/legal/privacy-policy/
+ *   /ru/legal/privacy-policy/
+ *
+ * The root-level /pages/legal/[...slug].astro is removed — this file handles ALL locales.
+ */
+
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+
+export async function getStaticPaths() {
+  const legalDocs = await getCollection('legal');
+
+  // Render pages for ALL locales — with prefixDefaultLocale: true, every locale
+  // (including es) is served under its prefix via this [lang] route.
+  // The root-level /pages/legal/[...slug].astro has been removed.
+  return legalDocs.map((doc) => {
+    const lang = doc.data.lang;
+
+    // Build the URL slug for this doc.
+    // doc.data.urlSlug may be e.g. '/privacy-policy/' → strip leading/trailing slashes.
+    // Fall back to the collection entry id (filename without .<lang>.<ext> suffix).
+    // Note: use urlSlug (not slug) — slug is reserved by Astro 6 glob-loader
+    // for entry ID derivation, causing duplicate-id conflicts across locales.
+    const rawSlug = doc.data.urlSlug
+      ? doc.data.urlSlug.replace(/^\/|\/$/g, '')
+      : doc.id.replace(/\.[a-z]{2}\.(md|mdx)$/, '');
+
+    return {
+      params: { lang, slug: rawSlug },
+      props: { doc, lang },
+    };
+  });
+}
+
+interface Props {
+  doc: Awaited<ReturnType<typeof getCollection<'legal'>>>[number];
+  lang: string;
+}
+
+const { doc, lang } = Astro.props;
+const { Content } = await render(doc);
+---
+
+<BaseLayout
+  lang={lang}
+  title={doc.data.title}
+  description={doc.data.description}
+  noindex={true}
+>
+  <Header lang={lang} />
+  <main class="py-16">
+    <article class="container mx-auto px-4 max-w-3xl prose prose-neutral lg:prose-lg">
+      <Content />
+      {doc.data.lastUpdated && (
+        <p class="text-sm text-base-content/50 mt-12 not-prose border-t pt-4">
+          {doc.data.lastUpdated}
+        </p>
+      )}
+    </article>
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>

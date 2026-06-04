@@ -1,0 +1,63 @@
+---
+/**
+ * [lang]/servicios/index.astro — Services page for ALL locales
+ *
+ * ADR-012 / Astro bug #14228: lang always from getStaticPaths prop.
+ *
+ * With prefixDefaultLocale: true, ALL locales are served under their prefix.
+ * getStaticPaths includes all 3 locales (es, en, ru).
+ * The root-level /pages/servicios/index.astro is removed — this file handles all.
+ */
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import { t, localePath } from '@/i18n/translations';
+import siteConfig from '@/config/site.config';
+
+export async function getStaticPaths() {
+  // ALL locales including default (es) — required with prefixDefaultLocale: true.
+  // Keep in sync with astro.config.mjs i18n.locales.
+  const locales = ['es', 'en', 'ru'] as const;
+  return locales.map((lang) => ({ params: { lang }, props: { lang } }));
+}
+
+interface Props {
+  lang: string;
+}
+
+const { lang } = Astro.props;
+---
+
+<BaseLayout
+  lang={lang}
+  title={t(lang, 'nav.services')}
+  description={siteConfig.seo.defaultDescription}
+>
+  <Header lang={lang} />
+  <main class="py-20">
+    <div class="container mx-auto px-4">
+      <h1 class="text-4xl font-bold text-base-content mb-8">
+        {t(lang, 'nav.services')}
+      </h1>
+
+      {/* ── Services grid stub ────────────────────────────────────────────── */}
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {[1, 2, 3].map((n) => (
+          <div class="card bg-base-200 shadow-sm">
+            <div class="card-body">
+              <h2 class="card-title">REPLACE: Service {n}</h2>
+              <p class="text-base-content/70">REPLACE: service description {n}</p>
+              <div class="card-actions justify-end mt-4">
+                <a href={localePath(lang, '/contacto/')} class="btn btn-primary btn-sm">
+                  {t(lang, 'cta.quote')}
+                </a>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>

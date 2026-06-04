@@ -1,0 +1,181 @@
+---
+/**
+ * BaseLayout.astro — Limbo Golden Template root layout
+ *
+ * ADR-012 obligations:
+ * 1. `lang` ALWAYS comes from props (passed by getStaticPaths) — NEVER Astro.currentLocale.
+ *    Reason: Astro bug #14228 — Astro.currentLocale returns wrong locale on SSG index pages.
+ * 2. Hreflang alternates generated for ALL locales in site.config.ts + x-default.
+ * 3. Canonical URL constructed from siteConfig.domain + current path.
+ * 4. contact, brand, social — ALL from siteConfig (never hardcoded).
+ *
+ * USAGE
+ * ─────
+ *   ---
+ *   import BaseLayout from '@/layouts/BaseLayout.astro';
+ *   const { lang } = Astro.props;     // from getStaticPaths
+ *   ---
+ *   <BaseLayout lang={lang} title="Page title" description="...">
+ *     <slot />
+ *   </BaseLayout>
+ */
+
+import siteConfig from '@/config/site.config';
+import { localePath, SUPPORTED_LOCALES, DEFAULT_LOCALE } from '@/i18n/translations';
+import '../styles/global.css';
+
+interface Props {
+  /**
+   * Current locale — ALWAYS pass from getStaticPaths, never from Astro.currentLocale.
+   * ADR-012 row 1 / Astro bug #14228.
+   */
+  lang: string;
+
+  /** Page-level title. Appended with brand name: "Title | BrandName" */
+  title?: string;
+
+  /** Page-level meta description (120–160 chars recommended). */
+  description?: string;
+
+  /** Override OG image for this page. Defaults to siteConfig.seo.ogImage. */
+  ogImage?: string;
+
+  /** Canonical path override (relative, starting with /). Defaults to Astro.url.pathname. */
+  canonicalPath?: string;
+
+  /** Noindex this page (e.g. legal pages that should not rank). */
+  noindex?: boolean;
+}
+
+const {
+  lang,
+  title,
+  description,
+  ogImage,
+  canonicalPath,
+  noindex = false,
+} = Astro.props;
+
+// ── Title & description ───────────────────────────────────────────────────────
+const pageTitle = title
+  ? `${title} | ${siteConfig.brand.name}`
+  : siteConfig.seo.defaultTitle;
+
+const pageDescription = description ?? siteConfig.seo.defaultDescription;
+const pageOgImage = ogImage ?? siteConfig.seo.ogImage;
+
+// ── Canonical URL ─────────────────────────────────────────────────────────────
+// Use Astro.url.pathname by default; allow explicit override for edge cases.
+const canonicalURL = new URL(
+  canonicalPath ?? Astro.url.pathname,
+  siteConfig.domain,
+).toString();
+
+// ── Hreflang alternates (ADR-012 — generated for ALL locales + x-default) ────
+// x-default points to the default-locale URL (prefixDefaultLocale:true → /es/ prefix).
+const hreflangLinks = SUPPORTED_LOCALES.map((locale) => {
+  // Path for this locale — strip any leading locale segment from current path,
+  // then re-prefix appropriately.
+  // We derive the "bare" path by removing a leading /<lang>/ segment if present.
+  let barePath = Astro.url.pathname;
+  // Remove locale prefix if present (e.g. /en/servicios/ → /servicios/)
+  const localePrefix = new RegExp(`^/(${SUPPORTED_LOCALES.join('|')})/`);
+  barePath = barePath.replace(localePrefix, '/');
+
+  const href = new URL(localePath(locale, barePath), siteConfig.domain).toString();
+
+  // Map Astro locale IDs to BCP-47 hreflang values (mirrors sitemap i18n config)
+  const hreflangLocaleMap: Record<string, string> = {
+    es: 'es',
+    en: 'en',
+    ru: 'ru',
+    ua: 'uk',  // Astro internal 'ua' → ISO 'uk'
+  };
+  const hreflang = hreflangLocaleMap[locale] ?? locale;
+
+  return { hreflang, href };
+});
+
+// x-default points to the default-locale URL
+let xDefaultBarePath = Astro.url.pathname;
+const localePrefix = new RegExp(`^/(${SUPPORTED_LOCALES.join('|')})/`);
+xDefaultBarePath = xDefaultBarePath.replace(localePrefix, '/');
+const xDefaultHref = new URL(localePath(DEFAULT_LOCALE, xDefaultBarePath), siteConfig.domain).toString();
+
+// ── GTM noscript fallback ─────────────────────────────────────────────────────
+const gtmId = siteConfig.tracking?.gtmId;
+---
+
+<!doctype html>
+<html lang={lang} data-theme="golden">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+
+    {/* ── Title & description ──────────────────────────────────────────────── */}
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+
+    {/* ── Canonical ───────────────────────────────────────────────────────── */}
+    <link rel="canonical" href={canonicalURL} />
+
+    {/* ── Hreflang alternates (ALL locales + x-default) ──────────────────── */}
+    {hreflangLinks.map(({ hreflang, href }) => (
+      <link rel="alternate" hreflang={hreflang} href={href} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={xDefaultHref} />
+
+    {/* ── Robots ──────────────────────────────────────────────────────────── */}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    {/* ── OG Tags ─────────────────────────────────────────────────────────── */}
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:locale" content={lang} />
+    {pageOgImage && <meta property="og:image" content={pageOgImage} />}
+    {siteConfig.brand.name && <meta property="og:site_name" content={siteConfig.brand.name} />}
+
+    {/* ── Twitter/X card ──────────────────────────────────────────────────── */}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+    {pageOgImage && <meta name="twitter:image" content={pageOgImage} />}
+
+    {/* ── Favicon ─────────────────────────────────────────────────────────── */}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    {/* ── GTM head snippet (only if gtmId configured) ─────────────────────── */}
+    {gtmId && (
+      <script is:inline define:vars={{ gtmId }}>
+        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+        })(window,document,'script','dataLayer',gtmId);
+      </script>
+    )}
+
+    {/* ── Slot for additional head content ────────────────────────────────── */}
+    <slot name="head" />
+  </head>
+
+  <body>
+    {/* ── GTM noscript (required by Google) ──────────────────────────────── */}
+    {gtmId && (
+      <noscript>
+        <iframe
+          src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
+          height="0"
+          width="0"
+          style="display:none;visibility:hidden"
+        ></iframe>
+      </noscript>
+    )}
+
+    {/* ── Page content ────────────────────────────────────────────────────── */}
+    <slot />
+  </body>
+</html>

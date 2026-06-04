@@ -1,0 +1,62 @@
+---
+/**
+ * [lang]/index.astro — Home page for ALL locales (es, en, ru, …)
+ *
+ * ADR-012 / Astro bug #14228:
+ * - `lang` is ALWAYS received as a prop from getStaticPaths, never from Astro.currentLocale.
+ * - getStaticPaths returns ALL locales including the default (es).
+ *
+ * With prefixDefaultLocale: true, ALL locales are served under their prefix:
+ *   /es/  →  default locale (served by Astro i18n routing under [lang]/index.astro)
+ *   /en/  →  English
+ *   /ru/  →  Russian
+ *
+ * The root-level /pages/index.astro (prefixDefaultLocale: false variant) is NOT used
+ * with this config — all routes go through [lang]/.
+ */
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Header from '@/components/Header.astro';
+import HeroSection from '@/components/HeroSection.astro';
+import Footer from '@/components/Footer.astro';
+import { t, localePath } from '@/i18n/translations';
+import siteConfig from '@/config/site.config';
+
+export async function getStaticPaths() {
+  // ALL locales including default (es) — required with prefixDefaultLocale: true.
+  // Keep in sync with astro.config.mjs i18n.locales.
+  const locales = ['es', 'en', 'ru'] as const;
+  return locales.map((lang) => ({ params: { lang }, props: { lang } }));
+}
+
+interface Props {
+  lang: string;
+}
+
+const { lang } = Astro.props;
+---
+
+<BaseLayout
+  lang={lang}
+  title={t(lang, 'hero.headline')}
+  description={siteConfig.seo.defaultDescription}
+>
+  <Header lang={lang} />
+  <main>
+    <HeroSection lang={lang} />
+
+    {/* ── Services section stub ────────────────────────────────────────────── */}
+    <section class="py-20 bg-base-100">
+      <div class="container mx-auto px-4 text-center">
+        <h2 class="text-3xl font-bold text-base-content mb-4">
+          {t(lang, 'nav.services')}
+        </h2>
+        <p class="text-base-content/60 mb-8">REPLACE: services section content</p>
+        <a href={localePath(lang, '/servicios/')} class="btn btn-primary">
+          {t(lang, 'cta.more')}
+        </a>
+      </div>
+    </section>
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>

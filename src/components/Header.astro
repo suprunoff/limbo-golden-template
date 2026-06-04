@@ -1,0 +1,113 @@
+---
+/**
+ * Header.astro — Site navigation
+ *
+ * Props: `lang` — always from getStaticPaths, never Astro.currentLocale (ADR-012 #14228).
+ */
+
+import siteConfig from '@/config/site.config';
+import { t, localePath, SUPPORTED_LOCALES } from '@/i18n/translations';
+
+interface Props {
+  lang: string;
+}
+
+const { lang } = Astro.props;
+
+const navLinks = [
+  { key: 'nav.home', href: localePath(lang, '/') },
+  { key: 'nav.services', href: localePath(lang, '/servicios/') },
+] as const;
+
+// Build locale switcher links (links to same path in other locales)
+// Strip locale prefix from current path, re-apply per locale
+const currentPath = Astro.url.pathname;
+const localePrefix = new RegExp(`^/(${SUPPORTED_LOCALES.join('|')})/`);
+const barePath = currentPath.replace(localePrefix, '/');
+---
+
+<header class="navbar bg-base-100 shadow-sm sticky top-0 z-50">
+  <div class="container mx-auto flex items-center justify-between px-4">
+
+    {/* ── Logo ──────────────────────────────────────────────────────────── */}
+    <a href={localePath(lang, '/')} class="flex items-center gap-2" aria-label={`${siteConfig.brand.name} — inicio`}>
+      {siteConfig.brand.logoPath ? (
+        <img
+          src={siteConfig.brand.logoPath}
+          alt={siteConfig.brand.logoAlt ?? `${siteConfig.brand.name} logo`}
+          width="120"
+          height="40"
+          loading="eager"
+        />
+      ) : (
+        <span class="text-xl font-bold text-primary">{siteConfig.brand.name}</span>
+      )}
+    </a>
+
+    {/* ── Desktop nav ───────────────────────────────────────────────────── */}
+    <nav class="hidden md:flex items-center gap-6" aria-label="Main navigation">
+      {navLinks.map(({ key, href }) => (
+        <a href={href} class="link link-hover text-base-content font-medium">
+          {t(lang, key)}
+        </a>
+      ))}
+    </nav>
+
+    {/* ── Locale switcher + CTA ─────────────────────────────────────────── */}
+    <div class="flex items-center gap-3">
+      {/* Locale switcher — only shown when site has >1 locale */}
+      {SUPPORTED_LOCALES.length > 1 && (
+        <div class="dropdown dropdown-end">
+          <div tabindex="0" role="button" class="btn btn-ghost btn-sm uppercase">
+            {lang}
+          </div>
+          <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-10 w-32 p-2 shadow">
+            {SUPPORTED_LOCALES.filter((l) => l !== lang).map((locale) => (
+              <li>
+                <a href={localePath(locale, barePath)} class="uppercase">
+                  {locale}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Primary CTA — phone or WhatsApp if configured */}
+      {siteConfig.contact?.phone && (
+        <a
+          href={`tel:${siteConfig.contact.phone.replace(/[\s-]/g, '')}`}
+          class="btn btn-primary btn-sm hidden sm:flex"
+        >
+          {t(lang, 'cta.call')}
+        </a>
+      )}
+    </div>
+
+    {/* ── Mobile hamburger ──────────────────────────────────────────────── */}
+    <div class="md:hidden">
+      <label
+        for="mobile-menu"
+        class="btn btn-ghost btn-square"
+        aria-label="Open menu"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </label>
+    </div>
+
+  </div>
+
+  {/* ── Mobile drawer (CSS-only, no JS) ──────────────────────────────────── */}
+  <input id="mobile-menu" type="checkbox" class="hidden peer" aria-label="Mobile menu toggle" />
+  <div class="md:hidden absolute top-full left-0 right-0 bg-base-100 shadow-lg hidden peer-checked:block">
+    <nav class="flex flex-col p-4 gap-3" aria-label="Mobile navigation">
+      {navLinks.map(({ key, href }) => (
+        <a href={href} class="link link-hover text-base-content font-medium">
+          {t(lang, key)}
+        </a>
+      ))}
+    </nav>
+  </div>
+</header>

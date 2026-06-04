@@ -1,0 +1,70 @@
+/**
+ * global.css — Limbo Golden Template
+ *
+ * Stack: Tailwind CSS v4 + DaisyUI v5
+ *
+ * Tailwind v4 uses @import "tailwindcss" (not @tailwind directives).
+ * DaisyUI v5 is a Tailwind @plugin (not a PostCSS plugin).
+ *
+ * TO CUSTOMISE per-project:
+ *   - Override --color-primary, --color-secondary etc. under [data-theme="<slug>"]
+ *   - Replace font references to match MASTER.md design system tokens
+ */
+
+@import "tailwindcss";
+@plugin "daisyui";
+
+/* ── DaisyUI v5 custom theme (replace with real brand tokens from MASTER.md) ── */
+[data-theme="golden"],
+:root {
+  color-scheme: light;
+
+  /* Base — update to match brand palette */
+  --color-base-100: oklch(100% 0 0);         /* #ffffff */
+  --color-base-200: oklch(97% 0.005 240);    /* light gray */
+  --color-base-300: oklch(92% 0.01 240);
+  --color-base-content: oklch(20% 0 0);      /* near-black */
+
+  /* Primary — replace with brand primary color */
+  --color-primary: oklch(45% 0.15 250);      /* ~blue-600 placeholder */
+  --color-primary-content: oklch(100% 0 0);
+
+  /* Secondary — replace with brand secondary color */
+  --color-secondary: oklch(60% 0.12 180);
+  --color-secondary-content: oklch(100% 0 0);
+
+  /* Accent — replace with brand accent */
+  --color-accent: oklch(70% 0.15 80);
+  --color-accent-content: oklch(15% 0 0);
+
+  /* Neutral */
+  --color-neutral: oklch(30% 0.02 260);
+  --color-neutral-content: oklch(95% 0 0);
+
+  /* Feedback */
+  --color-success: oklch(60% 0.15 145);
+  --color-warning: oklch(75% 0.15 70);
+  --color-error: oklch(55% 0.2 25);
+
+  /* Border radius — update to match brand style */
+  --radius-box: 0.5rem;
+  --radius-btn: 0.375rem;
+}
+
+/* ── Typography baseline ─────────────────────────────────────────────────────── */
+/* Replace font-family with brand fonts from MASTER.md */
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: 'Inter', system-ui, sans-serif;
+}
+
+html {
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+}
+
+/* ── Utility ─────────────────────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
